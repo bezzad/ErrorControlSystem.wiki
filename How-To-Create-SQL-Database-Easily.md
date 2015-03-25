@@ -251,4 +251,4 @@ CREATE PROCEDURE [dbo].[sp_InsertErrorLog]
 In new version, just enough run the application and set the database name, the __ErrorHandlerEngine__ when can not found the database on then server, so try to create database, tables and stored procedure on your server.
 
 Note:
->       Just be careful to set a correct `Server` name to create that database or tables.
+>       Just be careful to set a correct Server name to create that database or tables.

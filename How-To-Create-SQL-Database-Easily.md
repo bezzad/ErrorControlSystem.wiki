@@ -1,4 +1,4 @@
-### [Go to Home](https://bitbucket.org/BehzadKhosravifar/error-control-system/wiki/Home)
+### [Go to Home](https://github.com/Behzadkhosravifar/ErrorControlSystem/wiki)
 ------------------------------------------------
 
 ## How to Create SQL Database easily
@@ -7,8 +7,7 @@ Run these scripts on your database to create tables:
 
 SQL Script to create __ErrorLog__ table:
 
-```
-#!sql
+```sql
 
 CREATE TABLE [dbo].[ErrorLog]( 
 		[ErrorId] [bigint] IDENTITY(1,1) NOT NULL, 
@@ -71,8 +70,7 @@ CREATE TABLE [dbo].[ErrorLog](
 
 SQL Script to create __Snapshots__ table:
 
-```
-#!sql
+```sql
 
 CREATE TABLE [Snapshots](
 	[ErrorLogID] [int] NOT NULL,
@@ -87,8 +85,7 @@ CREATE TABLE [Snapshots](
 
 SQL script to create __InsertErrorLog__ stored procedure:
 
-```
-#!sql
+```sql
 
 CREATE PROCEDURE [dbo].[sp_InsertErrorLog] 
 		@ServerDateTime DATETIME, 

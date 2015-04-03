@@ -7,16 +7,16 @@ Run these scripts on your database to create tables:
 
 SQL Script to create __ErrorLog__ table:
 
-```sql
+```SQL
 
 CREATE TABLE [dbo].[ErrorLog]( 
 		[ErrorId] [bigint] IDENTITY(1,1) NOT NULL, 
 		[ServerDateTime] [datetime] NULL, 
-		[Host] [varchar](200) NULL, 
-		[User] [varchar](200) NULL, 
+		[Host] [nvarchar](200) NULL, 
+		[User] [nvarchar](200) NULL, 
 		[IsHandled] [bit] NULL, 
 		[Type] [varchar](200) NULL, 
-		[AppName] [varchar](200) NULL, 
+		[AppName] [nvarchar](200) NULL, 
 		[Data] [xml] NULL, 
 		[CurrentCulture] [nvarchar](200) NULL, 
 		[CLRVersion] [varchar](100) NULL, 
@@ -26,13 +26,14 @@ CREATE TABLE [dbo].[ErrorLog](
 		[ModuleName] [varchar](200) NULL, 
 		[MemberType] [varchar](200) NULL, 
 		[Method] [varchar](500) NULL, 
-		[Processes] [varchar](max) NULL, 
+		[Processes] [nvarchar](max) NULL, 
 		[ErrorDateTime] [datetime] NULL, 
 		[OS] [varchar](1000) NULL, 
 		[IPv4Address] [varchar](50) NULL, 
 		[MACAddress] [varchar](50) NULL, 
 		[HResult] [int] NULL, 
-		[LineColumn] [varchar](50) NULL, 
+		[Line] [int] NULL, 
+		[Column] [int] NULL,
 		[DuplicateNo] [int] NULL, 
     	
 		 CONSTRAINT [PK_ErrorLog] PRIMARY KEY CLUSTERED  
@@ -72,14 +73,14 @@ SQL Script to create __Snapshots__ table:
 
 ```sql
 
-CREATE TABLE [Snapshots](
-	[ErrorLogID] [int] NOT NULL,
-	[ScreenCapture] [image] NOT NULL,
- CONSTRAINT [PK_Snapshots] PRIMARY KEY CLUSTERED 
-(
-	[ErrorLogID] ASC
-)WITH (PAD_INDEX  = OFF, STATISTICS_NORECOMPUTE  = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS  = ON, ALLOW_PAGE_LOCKS  = ON) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+CREATE TABLE [dbo].[Snapshots]( 
+			[ErrorLogID] [int] NOT NULL, 
+			[ScreenCapture] [image] NOT NULL, 
+			 CONSTRAINT [PK_Snapshots] PRIMARY KEY CLUSTERED  
+			( 
+				[ErrorLogID] ASC 
+			)WITH (PAD_INDEX  = OFF, STATISTICS_NORECOMPUTE  = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS  = ON, ALLOW_PAGE_LOCKS  = ON) ON [PRIMARY] 
+			) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 ```
 
 
@@ -109,7 +110,8 @@ CREATE PROCEDURE [dbo].[sp_InsertErrorLog]
 		@IPv4Address VARCHAR(50) = NULL, 
 		@MACAddress VARCHAR(50) = NULL, 
 		@HResult INT, 
-		@LineCol VARCHAR(50) = NULL, 
+		@Line INT, 
+		@Column INT,
 		@Duplicate INT, 
 		@Data XML = NULL 
 		AS 
@@ -127,13 +129,13 @@ CREATE PROCEDURE [dbo].[sp_InsertErrorLog]
 					-- Check the error exist or not? if exist then just update that 
 					IF ( Select COUNT(ErrorId) FROM [ErrorLog]  
 						 WHERE HResult = @HResult AND  
-							   LineColumn = @LineCol AND  
+							   Line = @Line AND
 							   Method = @Method AND 
 							   [User] = @User) > 0 
 						-- Update error object from ErrorLog table 
 						UPDATE dbo.ErrorLog SET DuplicateNo += 1  
 							WHERE HResult = @HResult AND  
-								  LineColumn = @LineCol AND  
+								  Line = @Line AND
 								  Method = @Method AND 
 								  [User] = @User 
 					ELSE 
@@ -160,7 +162,8 @@ CREATE PROCEDURE [dbo].[sp_InsertErrorLog]
 									   ,[IPv4Address] 
 									   ,[MACAddress] 
 									   ,[HResult] 
-									   ,[LineColumn] 
+									   ,[Line] 
+									   ,[Column]
 									   ,[DuplicateNo] 
 									   ,[Data]) 
 							VALUES  (	@ServerDateTime 
@@ -183,7 +186,8 @@ CREATE PROCEDURE [dbo].[sp_InsertErrorLog]
 									   ,@IPv4Address 
 									   ,@MACAddress 
 									   ,@HResult 
-									   ,@LineCol 
+									   ,@Line
+									   ,@Column
 									   ,@Duplicate 
 									   ,@Data 
 									) 
@@ -226,7 +230,7 @@ CREATE PROCEDURE [dbo].[sp_InsertErrorLog]
 				IF @ERROR_NUMBER <> 50000 
 					INSERT  INTO UsersManagements.dbo.ErrorLog 
 							( [Type], 
-							  [LineColumn], 
+							  [Line], 
 							  [Message], 
 							  [HResult], 
 							  [Data] 
@@ -247,8 +251,41 @@ CREATE PROCEDURE [dbo].[sp_InsertErrorLog]
 		END
 ```
 
+SQL script to create __GetErrorHandlingOptions__ stored function:
 
-In new version, just enough run the application and set the database name, the __ErrorHandlerEngine__ when can not found the database on then server, so try to create database, tables and stored procedure on your server.
+```SQL
+
+CREATE	FUNCTION [dbo].[GetErrorHandlingOptions] ( )
+		RETURNS INT As
+
+		BEGIN
+			DECLARE @AppName NVARCHAR(200) = APP_NAME();
+			DECLARE @UserName NVARCHAR(200) = SYSTEM_USER;
+
+			DECLARE @None INT = 0,
+					@IsHandled INT = 1,
+					@AlertUnHandledError INT = 2,
+					@Snapshot INT = 4,
+					@FetchServerDateTime INT = 8,
+					@ReSizeSnapshots INT = 16,
+					@SendCacheToServer INT = 32,
+					@FilterExceptions INT = 64,
+					@Default INT,
+					@All INT = 0xFFFF;
+					
+			SET @Default =  (@Snapshot + @FetchServerDateTime + @AlertUnHandledError + @SendCacheToServer + @ReSizeSnapshots + @FilterExceptions);
+
+			IF(CHARINDEX(''TestWinFormDotNet45'', @AppName) = 1 AND @UserName = ''DBITABRIZ\khosravifar.b'')
+				RETURN (@Default)
+
+			IF(CHARINDEX(''TestWinFormDotNet45'', @AppName) = 1)
+				RETURN (@Default)
+				
+			RETURN @None
+		END
+```
+
+In new version, just enough run the application and set the database name, the __ErrorControlSystem__ when can not found the database on then server, so try to create database, tables and stored procedure on your server.
 
 Note:
 >       Just be careful to set a correct Server name to create that database or tables.

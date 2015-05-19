@@ -262,7 +262,7 @@ BEGIN
 					[User] = @UserName;	
 		ELSE 
 			Begin					
-				INSERT  INTO UsersManagements.dbo.ErrorLog 
+				INSERT  INTO [ErrorLog]
 						(  
 							[OS],
 							[User],

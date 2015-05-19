@@ -303,7 +303,7 @@ BEGIN
 							0,
 							( 
 								SELECT 
-                                                                        @ExtraData [ExtraData],
+									@ExtraData [ExtraData],
 									@ERROR_SEVERITY [SEVERITY],
 									@ERROR_STATE [STATE]
 								FOR 

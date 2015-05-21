@@ -208,7 +208,8 @@ BEGIN
 	BEGIN CATCH 
 		ROLLBACK TRANSACTION 
 
-		EXEC dbo.sp_CatchError 0 -- Do not Raiserror again to client
+		EXEC dbo.sp_CatchError 0, -- Do not Raiserror again to client
+                  NULL, NULL;
 	END CATCH 
 END
 ```

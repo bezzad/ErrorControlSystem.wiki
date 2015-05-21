@@ -219,109 +219,107 @@ SQL script to create __sp_CatchError__ stored procedure:
 ```SQL
 
 CREATE PROCEDURE [dbo].[sp_CatchError] 
-@RaisError bit,
-@ExtraData NVARCHAR(max) = NULL,
-@ErrorId BIGINT OUTPUT
-AS
-BEGIN			
-	DECLARE 
-		@DatabaseName NVARCHAR(max) = IsNull(Original_DB_NAME(), DB_NAME()),
-		@ERROR_NUMBER INT = ERROR_NUMBER() , -- @@ERROR
-		@ERROR_STATE INT = ERROR_STATE() ,
-		@ERROR_SEVERITY INT = ERROR_SEVERITY(),
-		@ERROR_LINE INT = ERROR_LINE() , 
-		@ERROR_Column INT = 0,
-		@ERROR_PROCEDURE SysName = ISNULL(ERROR_PROCEDURE() ,  'New Query'),
-		@ERROR_MESSAGE NVARCHAR(max) = ERROR_MESSAGE(),			
-		@Server_Instance NVARCHAR(1024) = @@SERVERNAME + ' \ ' + @@ServiceName,
-		@IP_Address SysName = (SELECT client_net_address FROM SYS.DM_EXEC_CONNECTIONS WHERE SESSION_ID = @@SPID),
-		@MAC_Address SysName = (SELECT net_address from sys.sysprocesses where spid = @@SPID),
-		@Culture SysName = @@LANGUAGE,
-		@OS NVARCHAR(max) = @@Version,
-		@ClrVersion SysName = (SELECT CONVERT(sysname, SERVERPROPERTY('BuildClrVersion'))),
-		@ErrorDate DateTime = GetDate(),
-		@IsHandled bit = 1,
-		@ErrorType SysName = 'SqlException',
-		@UserName SysName = suser_sname(),
-		@MemberType SysName = 'Stored Procedure';
-
-	IF @ERROR_NUMBER <> 50000 
-		-- Check the error exist or not? if exist then only update that 
-		IF ( Select 1 FROM [ErrorLog]  
-				WHERE HResult = @ERROR_NUMBER AND  
-					Line = @ERROR_LINE AND
-					Method = @ERROR_PROCEDURE AND 
-					[User] = @UserName) > 0 
-			-- Update error object from ErrorLog table 
-			UPDATE dbo.ErrorLog 
-			SET DuplicateNo += 1, @ErrorId = ErrorId	  
-				WHERE 
-					HResult = @ERROR_NUMBER AND  
-					Line = @ERROR_LINE AND
-					Method = @ERROR_PROCEDURE AND 
-					[User] = @UserName;	
-		ELSE 
-			Begin					
-				INSERT  INTO [ErrorLog]
-						(  
-							[OS],
-							[User],
-							[CLRVersion],
-							[ErrorDateTime],
-							[IsHandled],
-							[Type], 
-							[Line], 
-							[Column],
-							[Message], 
-							[HResult], 
-							[Source],
-							[Method],
-							[ModuleName],
-							[IPv4Address],
-							[MACAddress],
-							[MemberType],
-							[CurrentCulture],
-							[DuplicateNo],
-							[Data] 
-						) 
-				VALUES  (  
-							@OS,
-							@UserName,
-							@ClrVersion,
-							@ErrorDate,
-							@IsHandled,
-							@ErrorType, 
-							@ERROR_LINE, 
-							@ERROR_Column,
-							@ERROR_MESSAGE, 
-							@ERROR_NUMBER, 
-							@DatabaseName,
-							@ERROR_PROCEDURE,
-							@Server_Instance,
-							@IP_Address,
-							@MAC_Address,
-							@MemberType,
-							@Culture,
-							0,
-							( 
-								SELECT 
-									@ExtraData [ExtraData],
-									@ERROR_SEVERITY [SEVERITY],
-									@ERROR_STATE [STATE]
-								FOR 
-								XML PATH('') ,
-									ROOT('Error') 
-							) 
-						)
-				-- Set AutoId of ErrorLog table to @ErrorLogID for use in Snapshots table         
-				SELECT @ErrorId = SCOPE_IDENTITY()	
-			END
-
-		If @RaisError = 1
-			RAISERROR(@ERROR_MESSAGE, 18, 255) 
+		@RaisError bit,
+		@ExtraData NVARCHAR(max) = NULL,
+		@ErrorId BIGINT OUTPUT
+		AS
+		BEGIN			
+			DECLARE 
+				@DatabaseName NVARCHAR(max) = IsNull(Original_DB_NAME(), DB_NAME()),
+				@ERROR_NUMBER INT = ERROR_NUMBER() , -- @@ERROR
+				@ERROR_STATE INT = ERROR_STATE() ,
+				@ERROR_SEVERITY INT = ERROR_SEVERITY(),
+				@ERROR_LINE INT = ERROR_LINE() , 
+				@ERROR_Column INT = 0,
+				@ERROR_PROCEDURE SysName = ISNULL(ERROR_PROCEDURE() ,  ''New Query''),
+				@ERROR_MESSAGE NVARCHAR(max) = ERROR_MESSAGE(),			
+				@Source NVARCHAR(1024) = @@SERVERNAME,
+				@IP_Address SysName = (SELECT client_net_address FROM SYS.DM_EXEC_CONNECTIONS WHERE SESSION_ID = @@SPID),
+				@MAC_Address SysName = (SELECT net_address from sys.sysprocesses where spid = @@SPID),
+				@Culture SysName = @@LANGUAGE,
+				@OS NVARCHAR(max) = @@Version,
+				@ClrVersion SysName = (SELECT CONVERT(sysname, SERVERPROPERTY(''BuildClrVersion''))),
+				@ErrorDate DateTime = GetDate(),
+				@IsHandled bit = 1,
+				@ErrorType SysName = ''SqlException'',
+				@UserName SysName = suser_sname(),
+				@MemberType SysName = ''Stored Procedure'';
+			IF @ERROR_NUMBER <> 50000 
+				-- Check the error exist or not? if exist then only update that 
+				IF ( Select 1 FROM [ErrorLog]  
+						WHERE HResult = @ERROR_NUMBER AND  
+							Line = @ERROR_LINE AND
+							Method = @ERROR_PROCEDURE AND 
+							[User] = @UserName) > 0 
+					-- Update error object from ErrorLog table 
+					UPDATE dbo.ErrorLog 
+					SET DuplicateNo += 1, @ErrorId = ErrorId	  
+						WHERE 
+							HResult = @ERROR_NUMBER AND  
+							Line = @ERROR_LINE AND
+							Method = @ERROR_PROCEDURE AND 
+							[User] = @UserName;	
+				ELSE 
+					Begin					
+						INSERT  INTO [ErrorLog]
+								(  
+									[OS],
+									[User],
+									[CLRVersion],
+									[ErrorDateTime],
+									[IsHandled],
+									[Type], 
+									[Line], 
+									[Column],
+									[Message], 
+									[HResult], 
+									[Source],
+									[Method],
+									[ModuleName],
+									[IPv4Address],
+									[MACAddress],
+									[MemberType],
+									[CurrentCulture],
+									[DuplicateNo],
+									[Data] 
+								) 
+						VALUES  (  
+									@OS,
+									@UserName,
+									@ClrVersion,
+									@ErrorDate,
+									@IsHandled,
+									@ErrorType, 
+									@ERROR_LINE, 
+									@ERROR_Column,
+									@ERROR_MESSAGE, 
+									@ERROR_NUMBER,
+									@Source, 
+									@ERROR_PROCEDURE,
+									@DatabaseName,
+									@IP_Address,
+									@MAC_Address,
+									@MemberType,
+									@Culture,
+									0,
+									( 
+										SELECT 
+											@ExtraData [ExtraData],
+											@ERROR_SEVERITY [SEVERITY],
+											@ERROR_STATE [STATE]
+										FOR 
+										XML PATH('''') ,
+											ROOT(''Error'') 
+									) 
+								)
+						-- Set AutoId of ErrorLog table to @ErrorLogID for use in Snapshots table         
+						SELECT @ErrorId = SCOPE_IDENTITY()	
+					END
+				If @RaisError = 1
+					RAISERROR(@ERROR_MESSAGE, 18, 255) 
 			
-	RETURN
-END
+			RETURN
+		END
 ```
 
 SQL script to create __GetErrorHandlingOptions__ stored function:
